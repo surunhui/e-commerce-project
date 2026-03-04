@@ -1,0 +1,55 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: eops-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-eops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-eops}
+      POSTGRES_DB: ${POSTGRES_DB:-eops_dashboard}
+    ports:
+      - "5432:5432"
+    volumes:
+      - eops_pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+    container_name: eops-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://eops:eops@db:5432/eops_dashboard}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-change-me-in-prod}
+      ALERT_ENABLED: ${ALERT_ENABLED:-true}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      ALERT_THRESHOLD_500_RATE: ${ALERT_THRESHOLD_500_RATE:-5}
+      ALERT_WINDOW_MINUTES: ${ALERT_WINDOW_MINUTES:-5}
+      ALERT_CHECK_INTERVAL_SECONDS: ${ALERT_CHECK_INTERVAL_SECONDS:-60}
+      ALERT_COOLDOWN_SECONDS: ${ALERT_COOLDOWN_SECONDS:-600}
+      LOG_INGEST_QUEUE_MAXSIZE: ${LOG_INGEST_QUEUE_MAXSIZE:-50000}
+      LOG_INGEST_BATCH_SIZE: ${LOG_INGEST_BATCH_SIZE:-500}
+      LOG_INGEST_FLUSH_INTERVAL_MS: ${LOG_INGEST_FLUSH_INTERVAL_MS:-1000}
+      LOG_INGEST_WORKERS: ${LOG_INGEST_WORKERS:-1}
+      LOG_INGEST_RETRY_TIMES: ${LOG_INGEST_RETRY_TIMES:-3}
+      LOG_INGEST_RETRY_BACKOFF_MS: ${LOG_INGEST_RETRY_BACKOFF_MS:-200}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+        VITE_ADMIN_API_KEY: ${VITE_ADMIN_API_KEY:-change-me-in-prod}
+    container_name: eops-frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  eops_pgdata:

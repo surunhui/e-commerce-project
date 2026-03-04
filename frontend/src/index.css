@@ -1,0 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Noto+Sans+SC:wght@400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: 'Noto Sans SC', sans-serif;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(0, 212, 255, 0.16), transparent 30%),
+    radial-gradient(circle at 90% 10%, rgba(38, 255, 152, 0.1), transparent 35%),
+    linear-gradient(135deg, #091122, #050912 60%, #07172a);
+  color: #d6f1ff;
+  min-height: 100vh;
+}
+
+h1, h2, h3 {
+  font-family: 'Orbitron', sans-serif;
+}
+
+.panel {
+  @apply bg-panel/80 backdrop-blur-md border border-cyan-400/20 rounded-xl shadow-glow;
+}
+
+.tag {
+  @apply px-2 py-1 rounded-md text-xs bg-cyan-400/15 border border-cyan-300/30;
+}

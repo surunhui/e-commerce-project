@@ -1,0 +1,79 @@
+-- MySQL 8 schema
+
+CREATE TABLE IF NOT EXISTS users (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(64) NOT NULL,
+  email VARCHAR(128) NOT NULL UNIQUE,
+  city VARCHAR(64) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(128) NOT NULL,
+  category VARCHAR(64) NOT NULL,
+  price DECIMAL(10,2) NOT NULL,
+  stock INTEGER NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  product_id BIGINT NOT NULL,
+  quantity INTEGER NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  pay_duration_ms INTEGER NOT NULL,
+  trace_id VARCHAR(64) NOT NULL UNIQUE,
+  api_path VARCHAR(64) NOT NULL,
+  server_node VARCHAR(64) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_orders_user FOREIGN KEY (user_id) REFERENCES users(id),
+  CONSTRAINT fk_orders_product FOREIGN KEY (product_id) REFERENCES products(id)
+);
+
+CREATE TABLE IF NOT EXISTS system_logs (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  api_path VARCHAR(64) NOT NULL,
+  status_code INTEGER NOT NULL,
+  response_time_ms INTEGER NOT NULL,
+  server_node VARCHAR(64) NOT NULL,
+  trace_id VARCHAR(64) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS alert_events (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  alert_type VARCHAR(64) NOT NULL,
+  window_start TIMESTAMP NOT NULL,
+  window_end TIMESTAMP NOT NULL,
+  threshold_value DECIMAL(8,2) NOT NULL,
+  observed_value DECIMAL(8,2) NOT NULL,
+  total_requests INTEGER NOT NULL,
+  error_requests INTEGER NOT NULL,
+  sent INTEGER NOT NULL DEFAULT 0,
+  message VARCHAR(512) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS log_ingest_dlq (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  payload VARCHAR(4000) NOT NULL,
+  reason VARCHAR(512) NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  status VARCHAR(32) NOT NULL DEFAULT 'failed',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS log_ingest_queue (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  payload VARCHAR(4000) NOT NULL,
+  status VARCHAR(32) NOT NULL DEFAULT 'pending',
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_error VARCHAR(512) NOT NULL DEFAULT '',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_log_ingest_queue_created_at ON log_ingest_queue(created_at);
+CREATE INDEX idx_log_ingest_queue_status_created ON log_ingest_queue(status, created_at);
